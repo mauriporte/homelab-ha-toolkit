@@ -23,7 +23,7 @@ def get(u, x, n=None):
     return r.geturl(), b
 def isvideo(b):
     return b[:1] == b"G" or b"ftyp" in b[:64] or b"moof" in b[:64] or b"styp" in b[:64] or b[:3] == b"ID3" or b[188:189] == b"G"
-def probe(x):
+def check(x):
     t = time.time()
     try:
         u, b = get(x["url"], x)
@@ -50,18 +50,28 @@ def probe(x):
         return x["id"], "respuesta rara", round(time.time() - t, 2)
     except Exception as e:
         return x["id"], f"{type(e).__name__}:{getattr(e, 'code', '') or str(e)[:50]}", round(time.time() - t, 2)
+def probe(x):  # main link first, then the backups from build.py; a working backup is returned as a 4th item
+    r = check(x)
+    for a in x.get("alts") or []:
+        if r[1] == "ok": break
+        r2 = check({**x, **a})
+        if r2[1] == "ok": return x["id"], "ok", r2[2], a
+    return r
 # progress is appended per channel, so an interruption loses nothing and a rerun resumes
 prog = f"{S}/iptv_probe2_{mode}.jsonl"
 done = {}
 if os.path.exists(prog):
     for line in open(prog, encoding="utf-8"):
-        i, st, t = json.loads(line); done[i] = (i, st, t)
+        r = json.loads(line); done[r[0]] = r
 todo = [x for x in F if x["id"] not in done]
 with open(prog, "a", encoding="utf-8") as fh, cf.ThreadPoolExecutor(16) as ex:
     for r in ex.map(probe, todo):
         fh.write(json.dumps(r, ensure_ascii=False) + chr(10)); fh.flush(); done[r[0]] = r
-res = [done[x["id"]] for x in F]
+res = [tuple(done[x["id"]][:3]) for x in F]
 json.dump(res, open(f"{S}/iptv_probe2_{mode}.json", "w"), ensure_ascii=False)
+alt = {x["id"]: done[x["id"]][3] for x in F if len(done[x["id"]]) > 3}
+json.dump(alt, open(f"{S}/iptv_probe2_{mode}_alt.json", "w"), ensure_ascii=False)
+print(mode, "| working only through a backup link:", len(alt))
 import collections, statistics
 by = {i: (s, t) for i, s, t in res}
 okk = [x for x in F if by[x["id"]][0] == "ok"]

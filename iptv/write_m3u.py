@@ -6,6 +6,10 @@ F = json.load(open(S + "/iptv_final.json", encoding="utf-8"))
 # probe.py writes iptv_probe2_<mode>.json; iptv_probe.json wins when present (e.g. merged direct + proxy results)
 PROBE = next(f for f in (S + "/iptv_probe.json", S + "/iptv_probe2_direct.json") if os.path.exists(f))
 P = {i: st for i, st, t in json.load(open(PROBE))}
+ALT = PROBE.replace(".json", "_alt.json")  # backup links that worked when the main one failed (probe.py)
+ALT = json.load(open(ALT)) if os.path.exists(ALT) else {}
+for x in F:
+    x.update(ALT.get(x["id"], {}))
 logos = dict(re.findall(r'tvg-id="([^"@]+)(?:@[^"]*)?" tvg-logo="([^"]*)"', open(S + "/iptv_data/index.m3u", encoding="utf-8").read()))
 guides = collections.defaultdict(list)
 for g in json.load(open(S + "/iptv_data/guides.json", encoding="utf-8")):

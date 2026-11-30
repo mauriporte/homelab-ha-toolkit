@@ -1,6 +1,6 @@
 # Build the IPTV selection from the iptv-org API data (see fetch_data.py). Usage: python build.py <workdir>
 # Rules: Spanish/English only; no US local stations (only national ones); <=1080p; one stream per
-# channel; no religious, teleshopping/sales/ads, tarot or local news; Spain and Argentina kept even without EPG,
+# channel (up to 3 backup links kept in "alts"; probe.py falls back to them); no religious, teleshopping/sales/ads, tarot or local news; Spain and Argentina kept even without EPG,
 # everything else only with EPG (iptv-org guides, or recovered by name from the epgshare01 country guides).
 import collections, gzip, json, re, sys, unicodedata
 import xml.etree.ElementTree as ET
@@ -50,12 +50,14 @@ for s in L("streams"):
     g = [x for x in guides.get(s["channel"], []) if not x.get("feed") or x["feed"] == s["feed"]]
     cand.append(dict(s=s, c=c, f=f, q=q, g=g))
 
-best = {}
-for x in cand:  # one stream per channel: main feed, then highest quality up to 1080p
-    k = x["s"]["channel"]; r = (x["f"].get("is_main", False), x["q"] or 0)
-    if k not in best or r > best[k][0]:
-        best[k] = (r, x)
-sel = [x for _, x in best.values()]
+by_ch = collections.defaultdict(list)
+for x in cand:  # one stream per channel: main feed, then highest quality up to 1080p; the others become backups
+    by_ch[x["s"]["channel"]].append(x)
+sel = []
+for xs in by_ch.values():
+    xs.sort(key=lambda x: (x["f"].get("is_main", False), x["q"] or 0), reverse=True)
+    xs[0]["alts"] = [dict(url=a["s"]["url"], ua=a["s"].get("user_agent"), ref=a["s"].get("referrer")) for a in xs[1:4]]
+    sel.append(xs[0])
 
 # guide recovery by name from the epgshare01 files (country file first)
 FILE_CC = {"US2": "US", "UK1": "UK", "CA2": "CA", "ES1": "ES", "MX1": "MX", "AR1": "AR", "CL1": "CL", "CO1": "CO",
@@ -127,4 +129,4 @@ print("guide sources:", src.most_common(15))
 print("mjh-dependent:", sum(1 for x in final if x["epg"] and x["epg"][1] == "i.mjh.nz"))
 json.dump([dict(id=x["s"]["channel"], name=x["c"]["name"], country=x["c"]["country"], cats=x["c"]["categories"],
                 quality=x["q"], url=x["s"]["url"], ua=x["s"].get("user_agent"), ref=x["s"].get("referrer"),
-                epg=x["epg"]) for x in final], open(S + "/iptv_final.json", "w", encoding="utf-8"), ensure_ascii=False)
+                epg=x["epg"], alts=x["alts"]) for x in final], open(S + "/iptv_final.json", "w", encoding="utf-8"), ensure_ascii=False)
