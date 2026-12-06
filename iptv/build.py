@@ -22,7 +22,7 @@ BAD_WORDS = re.compile(r"tarot|vident|videnc|astrolog|horoscop|esoter|teletienda
                        r"\bfe\b|esperanza tv|enlace|3abn|daystar|\btbn\b|\bewtn\b|adventist|mision|ministr|pastor|"
                        r"diocesan|islam|quran|coran|jesus|jes[uú]s|\bdios\b|\bgod\b|\bgod tv\b|cristo|vatican|"
                        r"\bsanta maria\b|maria vision|\bpray|oracion|salvation|worship|alabanza|\bsangat\b|"
-                       r"world harvest|\bfaith\b|\bshalom\b|hope channel|\bgod tv\b", re.I)
+                       r"world harvest|\bfaith\b|\bshalom\b|hope channel|\bgod tv\b|\btct\b", re.I)  # TCT = TCT Ministries, no category upstream
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
