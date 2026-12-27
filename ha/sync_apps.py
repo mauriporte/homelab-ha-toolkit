@@ -188,7 +188,7 @@ for srv in CFG["servers"]:
                     conf["text"] = re.sub(r"(¿?\S+ ).*?(\?)$", lambda x: x.group(1) + label + x.group(2), conf["text"])
         pairs.append(pair)
         names[sw] = label
-        if rows is not None and m.get("memory_usage"):
+        if rows is not None and m.get("memory_usage") and m["memory_usage"] not in {r.get("m") for r in rows}:
             rows.append({"n": label, "s": m.get("container_state", ""), "c": m.get("cpu_usage_total", ""), "m": m["memory_usage"]})
     pairs.sort(key=name_of)  # buttons in alphabetical order
     if not new and not gone and not broken:
